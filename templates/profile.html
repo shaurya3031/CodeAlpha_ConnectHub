@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% block title %}@{{ profile_user.username }}'s Profile - ConnectHub{% endblock %}
+{% block content %}
+<div class="glass-card" style="margin-top: 1rem;">
+    <div class="profile-card">
+        <div class="avatar profile-avatar">
+            {{ profile_user.username|slice:":2" }}
+        </div>
+        <div class="profile-info">
+            <div class="profile-name-row">
+                <h1 class="profile-username">@{{ profile_user.username }}</h1>
+                {% if profile_user == user %}
+                    <button class="btn-action-outline" id="edit-bio-btn"><i class="fa-solid fa-pen"></i> Edit Bio</button>
+                {% else %}
+                    <form action="/follow/{{ profile_user.username }}/" method="POST" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="{% if is_following %}btn-action-outline{% else %}btn-action-solid{% endif %}">
+                            {% if is_following %}Unfollow{% else %}Follow{% endif %}
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+            
+            <div class="profile-stats">
+                <div class="stat-item"><span class="stat-num">{{ posts.count }}</span> posts</div>
+                <div class="stat-item"><span class="stat-num">{{ followers_count }}</span> followers</div>
+                <div class="stat-item"><span class="stat-num">{{ following_count }}</span> following</div>
+            </div>
+
+            <div class="profile-bio">
+                {% if profile.bio %}
+                    <p>{{ profile.bio }}</p>
+                {% else %}
+                    <p style="color: var(--text-muted); font-style: italic;">No bio description yet.</p>
+                {% endif %}
+            </div>
+
+            <!-- Edit bio form wrapper (shown conditionally) -->
+            {% if profile_user == user %}
+                <div id="bio-form-wrapper" style="display: none; margin-top: 1.5rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                    <form action="/profile/edit/" method="POST" class="bio-form">
+                        {% csrf_token %}
+                        <textarea name="bio" class="bio-textarea" placeholder="Tell us about yourself..." required>{{ profile.bio }}</textarea>
+                        <div class="bio-actions">
+                            <button type="button" class="btn-action-outline" id="cancel-bio-btn">Cancel</button>
+                            <button type="submit" class="btn-action-solid">Save Bio</button>
+                        </div>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<h2 style="font-family: var(--font-heading); font-size: 1.35rem; font-weight: 700; margin: 2rem 0 1rem 0;"><i class="fa-solid fa-border-all"></i> Posts</h2>
+
+<!-- Posts list -->
+{% if posts %}
+    {% for post in posts %}
+        <div class="glass-card">
+            <div class="post-header">
+                <div class="post-user-info">
+                    <div class="avatar">
+                        {{ post.user.username|slice:":2" }}
+                    </div>
+                    <div>
+                        <span class="post-author">@{{ post.user.username }}</span>
+                        <div class="post-time">{{ post.created_at|timesince }} ago</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="post-content">
+                {{ post.content }}
+            </div>
+            
+            {% if post.image %}
+                <div class="post-image-container" style="margin-top: 1rem; margin-bottom: 1rem; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-color); max-height: 450px;">
+                    <img src="{{ post.image.url }}" alt="Post Image" style="width: 100%; height: auto; display: block; max-height: 450px; object-fit: cover;">
+                </div>
+            {% endif %}
+            
+            <div class="post-actions">
+                <a href="/like/{{ post.id }}/" class="action-btn {% if post.liked_by_user %}liked{% endif %}">
+                    <i class="{% if post.liked_by_user %}fa-solid fa-heart{% else %}fa-regular fa-heart{% endif %}"></i>
+                    <span>{{ post.like_set.count }} Likes</span>
+                </a>
+                <div class="action-btn">
+                    <i class="fa-regular fa-comment"></i>
+                    <span>{{ post.comment_set.count }} Comments</span>
+                </div>
+            </div>
+
+            <!-- Comments section -->
+            <div class="comments-container">
+                {% if post.comment_set.all %}
+                    <div class="comment-list">
+                        {% for comment in post.comment_set.all %}
+                            <div class="comment-item">
+                                <div class="avatar comment-avatar">
+                                    {{ comment.user.username|slice:":2" }}
+                                </div>
+                                <div class="comment-bubble">
+                                    <div>
+                                        <a href="/profile/{{ comment.user.username }}/" class="comment-user">@{{ comment.user.username }}</a>
+                                        <span class="comment-text">{{ comment.text }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                
+                <form class="comment-form" action="/comment/{{ post.id }}/" method="POST">
+                    {% csrf_token %}
+                    <input type="text" name="text" placeholder="Add a comment..." class="comment-input" required>
+                    <button type="submit" class="comment-submit-btn">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    {% endfor %}
+{% else %}
+    <div class="glass-card" style="text-align: center; padding: 4rem;">
+        <i class="fa-regular fa-square-plus" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 1rem;"></i>
+        <h3>No posts shared yet</h3>
+        <p style="color: var(--text-secondary); margin-top: 0.5rem;">Posts shared by this user will appear here.</p>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if profile_user == user %}
+<script>
+    const editBtn = document.getElementById('edit-bio-btn');
+    const cancelBtn = document.getElementById('cancel-bio-btn');
+    const formWrapper = document.getElementById('bio-form-wrapper');
+
+    if (editBtn && formWrapper && cancelBtn) {
+        editBtn.addEventListener('click', () => {
+            formWrapper.style.display = 'block';
+            editBtn.style.display = 'none';
+        });
+
+        cancelBtn.addEventListener('click', () => {
+            formWrapper.style.display = 'none';
+            editBtn.style.display = 'inline-block';
+        });
+    }
+</script>
+{% endif %}
+{% endblock %}

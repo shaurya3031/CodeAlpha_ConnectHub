@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+{% block title %}Feed - ConnectHub{% endblock %}
+{% block content %}
+<div class="grid-layout">
+    <!-- Left Column: Posts Feed -->
+    <div class="feed-column">
+        
+        <!-- Quick Create Post Card -->
+        <div class="glass-card">
+            <h3 class="creator-title">Share Something</h3>
+            <form method="POST" action="/create/" enctype="multipart/form-data" id="home-post-form">
+                {% csrf_token %}
+                <textarea name="content" id="home-post-content" class="creator-textarea" placeholder="What is on your mind, {{ user.username }}?"></textarea>
+                
+                <!-- Image Preview Badge -->
+                <div id="home-image-preview-badge" style="display: none; font-size: 0.85rem; color: var(--primary); margin-bottom: 1rem; align-items: center; gap: 0.5rem; background: rgba(99,102,241,0.08); padding: 0.4rem 0.8rem; border-radius: var(--radius-sm); border: 1px dashed var(--primary); width: fit-content;">
+                    <i class="fa-solid fa-image"></i>
+                    <span id="home-image-filename" style="max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500;"></span>
+                    <i class="fa-solid fa-circle-xmark" id="home-clear-image" style="cursor: pointer; color: var(--accent); margin-left: 0.5rem;"></i>
+                </div>
+
+                <input type="file" name="image" id="home-image-input" accept="image/*" style="display: none;">
+
+                <div class="creator-footer">
+                    <div class="creator-actions">
+                        <i class="fa-regular fa-image" id="home-image-icon" style="cursor: pointer; opacity: 0.7; font-size: 1.2rem; transition: var(--transition-fast);"></i>
+                        <i class="fa-regular fa-face-smile" style="cursor: pointer; opacity: 0.7; margin-left: 0.75rem; font-size: 1.2rem;"></i>
+                    </div>
+                    <button type="submit" class="creator-btn-submit">Post</button>
+                </div>
+            </form>
+        </div>
+
+        {% if posts %}
+            {% for post in posts %}
+                <div class="glass-card">
+                    <div class="post-header">
+                        <div class="post-user-info">
+                            <div class="avatar">
+                                {{ post.user.username|slice:":2" }}
+                            </div>
+                            <div>
+                                <a href="/profile/{{ post.user.username }}/" class="post-author">@{{ post.user.username }}</a>
+                                <div class="post-time">{{ post.created_at|timesince }} ago</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="post-content">
+                        {{ post.content }}
+                    </div>
+                    
+                    {% if post.image %}
+                        <div class="post-image-container" style="margin-top: 1rem; margin-bottom: 1rem; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-color); max-height: 450px;">
+                            <img src="{{ post.image.url }}" alt="Post Image" style="width: 100%; height: auto; display: block; max-height: 450px; object-fit: cover;">
+                        </div>
+                    {% endif %}
+                    
+                    <div class="post-actions">
+                        <a href="/like/{{ post.id }}/" class="action-btn {% if post.liked_by_user %}liked{% endif %}">
+                            <i class="{% if post.liked_by_user %}fa-solid fa-heart{% else %}fa-regular fa-heart{% endif %}"></i>
+                            <span>{{ post.like_set.count }} Likes</span>
+                        </a>
+                        <div class="action-btn">
+                            <i class="fa-regular fa-comment"></i>
+                            <span>{{ post.comment_set.count }} Comments</span>
+                        </div>
+                    </div>
+
+                    <!-- Comments section -->
+                    <div class="comments-container">
+                        {% if post.comment_set.all %}
+                            <div class="comment-list">
+                                {% for comment in post.comment_set.all %}
+                                    <div class="comment-item">
+                                        <div class="avatar comment-avatar">
+                                            {{ comment.user.username|slice:":2" }}
+                                        </div>
+                                        <div class="comment-bubble">
+                                            <div>
+                                                <a href="/profile/{{ comment.user.username }}/" class="comment-user">@{{ comment.user.username }}</a>
+                                                <span class="comment-text">{{ comment.text }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        
+                        <form class="comment-form" action="/comment/{{ post.id }}/" method="POST">
+                            {% csrf_token %}
+                            <input type="text" name="text" placeholder="Add a comment..." class="comment-input" required>
+                            <button type="submit" class="comment-submit-btn">
+                                <i class="fa-solid fa-paper-plane"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="glass-card" style="text-align: center; padding: 3rem;">
+                <i class="fa-regular fa-newspaper" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 1rem;"></i>
+                <h3 style="margin-bottom: 0.5rem;">No posts yet</h3>
+                <p style="color: var(--text-secondary);">Be the first one to share a post!</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Right Column: Sidebar (Suggestions) -->
+    <div class="sidebar">
+        <!-- Self info card -->
+        <div class="glass-card" style="margin-bottom: 1.5rem;">
+            <div class="post-user-info" style="gap: 1rem;">
+                <div class="avatar" style="width: 50px; height: 50px; font-size: 1.25rem;">
+                    {{ user.username|slice:":2" }}
+                </div>
+                <div>
+                    <a href="/profile/{{ user.username }}/" style="font-weight: 700; font-size: 1.05rem;">@{{ user.username }}</a>
+                    <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                        {{ user.email }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Follow Suggestions -->
+        <div class="glass-card">
+            <h3 class="sidebar-title">Suggestions for you</h3>
+            {% if suggestions %}
+                <div class="suggestion-list">
+                    {% for suggestion in suggestions %}
+                        <div class="suggestion-item">
+                            <div class="user-row">
+                                <div class="avatar" style="width: 32px; height: 32px; font-size: 0.85rem;">
+                                    {{ suggestion.username|slice:":2" }}
+                                </div>
+                                <div>
+                                    <a href="/profile/{{ suggestion.username }}/" class="user-row-name">@{{ suggestion.username }}</a>
+                                </div>
+                            </div>
+                            <form action="/follow/{{ suggestion.username }}/" method="POST" style="display:inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-follow">Follow</button>
+                            </form>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="color: var(--text-muted); font-size: 0.9rem;">No suggestions available.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const imageIcon = document.getElementById('home-image-icon');
+    const imageInput = document.getElementById('home-image-input');
+    const previewBadge = document.getElementById('home-image-preview-badge');
+    const filenameSpan = document.getElementById('home-image-filename');
+    const clearImageBtn = document.getElementById('home-clear-image');
+    const postForm = document.getElementById('home-post-form');
+    const contentArea = document.getElementById('home-post-content');
+
+    if (imageIcon && imageInput) {
+        imageIcon.addEventListener('click', () => {
+            imageInput.click();
+        });
+
+        imageInput.addEventListener('change', () => {
+            if (imageInput.files && imageInput.files[0]) {
+                const file = imageInput.files[0];
+                filenameSpan.textContent = file.name;
+                previewBadge.style.display = 'flex';
+                imageIcon.style.color = 'var(--primary)';
+                imageIcon.style.opacity = '1';
+            }
+        });
+    }
+
+    if (clearImageBtn && imageInput && previewBadge && imageIcon) {
+        clearImageBtn.addEventListener('click', () => {
+            imageInput.value = '';
+            previewBadge.style.display = 'none';
+            filenameSpan.textContent = '';
+            imageIcon.style.color = '';
+            imageIcon.style.opacity = '0.7';
+        });
+    }
+
+    if (postForm && contentArea && imageInput) {
+        postForm.addEventListener('submit', (e) => {
+            const hasText = contentArea.value.trim().length > 0;
+            const hasImage = imageInput.files.length > 0;
+            if (!hasText && !hasImage) {
+                e.preventDefault();
+                alert('Please enter some text or select an image to post.');
+            }
+        });
+    }
+</script>
+{% endblock %}

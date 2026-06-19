@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Login - ConnectHub{% endblock %}
+{% block content %}
+<div class="auth-container">
+    <div class="glass-card">
+        <div class="auth-header">
+            <h2 class="auth-title">Welcome Back</h2>
+            <p class="auth-subtitle">Log in to check your ConnectHub feed</p>
+        </div>
+        <form method="POST">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div style="color: var(--accent); margin-bottom: 1rem; font-size: 0.9rem; text-align: center;">
+                    {% for error in form.non_field_errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+            {% endif %}
+            
+            {% for field in form %}
+                <div class="form-group">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                        <p class="help-text">{{ field.help_text|safe }}</p>
+                    {% endif %}
+                    {% for error in field.errors %}
+                        <p style="color: var(--accent); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn-submit">Sign In</button>
+        </form>
+        <div class="auth-footer">
+            Don't have an account? <a href="/signup/" class="auth-link">Sign up</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ConnectHub{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+    <div class="navbar-wrapper">
+        <nav class="navbar">
+            <a href="/" class="nav-brand">
+                <svg class="brand-logo" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="40" height="40" rx="12" fill="url(#paint0_linear)"/>
+                    <circle cx="14" cy="20" r="4" fill="white"/>
+                    <circle cx="28" cy="12" r="3.5" fill="white"/>
+                    <circle cx="28" cy="28" r="3.5" fill="white"/>
+                    <path d="M17.5 18.5L24.5 13.5" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+                    <path d="M17.5 21.5L24.5 26.5" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+                    <defs>
+                        <linearGradient id="paint0_linear" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#6366f1"/>
+                            <stop offset="1" stop-color="#ec4899"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <span>ConnectHub</span>
+            </a>
+            <div class="nav-menu">
+                {% if user.is_authenticated %}
+                    <a href="/" class="nav-link"><i class="fa-solid fa-house"></i> <span class="nav-text">Home</span></a>
+                    <a href="/create/" class="nav-link"><i class="fa-solid fa-plus-to-list"></i> <span class="nav-btn-create">Create Post</span></a>
+                    <a href="/profile/{{ user.username }}/" class="nav-link"><i class="fa-solid fa-user"></i> <span class="nav-text">@{{ user.username }}</span></a>
+                    <a href="/logout/" class="nav-link"><i class="fa-solid fa-right-from-bracket"></i> <span class="nav-text">Logout</span></a>
+                {% else %}
+                    <a href="/login/" class="nav-link">Login</a>
+                    <a href="/signup/" class="nav-btn-create">Sign Up</a>
+                {% endif %}
+            </div>
+        </nav>
+    </div>
+
+    <div class="container">
+        {% block content %}
+        {% endblock %}
+    </div>
+
+    {% block extra_js %}
+    {% endblock %}
+</body>
+</html>

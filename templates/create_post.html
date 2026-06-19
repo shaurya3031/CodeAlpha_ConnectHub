@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}Create Post - ConnectHub{% endblock %}
+{% block content %}
+<div class="auth-container" style="max-width: 600px;">
+    <div class="glass-card">
+        <h3 class="creator-title">Create New Post</h3>
+        <form method="POST" enctype="multipart/form-data" id="create-post-form">
+            {% csrf_token %}
+            <textarea name="content" id="create-post-content" class="creator-textarea" placeholder="What is on your mind, {{ user.username }}?"></textarea>
+            
+            <!-- Image Preview Badge -->
+            <div id="create-image-preview-badge" style="display: none; font-size: 0.85rem; color: var(--primary); margin-bottom: 1rem; align-items: center; gap: 0.5rem; background: rgba(99,102,241,0.08); padding: 0.4rem 0.8rem; border-radius: var(--radius-sm); border: 1px dashed var(--primary); width: fit-content;">
+                <i class="fa-solid fa-image"></i>
+                <span id="create-image-filename" style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500;"></span>
+                <i class="fa-solid fa-circle-xmark" id="create-clear-image" style="cursor: pointer; color: var(--accent); margin-left: 0.5rem;"></i>
+            </div>
+
+            <input type="file" name="image" id="create-image-input" accept="image/*" style="display: none;">
+
+            <div class="creator-footer">
+                <div class="creator-actions">
+                    <i class="fa-regular fa-image" id="create-image-icon" style="cursor: pointer; opacity: 0.7; font-size: 1.2rem; transition: var(--transition-fast);"></i>
+                    <i class="fa-regular fa-face-smile" style="cursor: pointer; opacity: 0.7; margin-left: 0.75rem; font-size: 1.2rem;"></i>
+                </div>
+                <button type="submit" class="creator-btn-submit">Share Post</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const imageIcon = document.getElementById('create-image-icon');
+    const imageInput = document.getElementById('create-image-input');
+    const previewBadge = document.getElementById('create-image-preview-badge');
+    const filenameSpan = document.getElementById('create-image-filename');
+    const clearImageBtn = document.getElementById('create-clear-image');
+    const postForm = document.getElementById('create-post-form');
+    const contentArea = document.getElementById('create-post-content');
+
+    if (imageIcon && imageInput) {
+        imageIcon.addEventListener('click', () => {
+            imageInput.click();
+        });
+
+        imageInput.addEventListener('change', () => {
+            if (imageInput.files && imageInput.files[0]) {
+                const file = imageInput.files[0];
+                filenameSpan.textContent = file.name;
+                previewBadge.style.display = 'flex';
+                imageIcon.style.color = 'var(--primary)';
+                imageIcon.style.opacity = '1';
+            }
+        });
+    }
+
+    if (clearImageBtn && imageInput && previewBadge && imageIcon) {
+        clearImageBtn.addEventListener('click', () => {
+            imageInput.value = '';
+            previewBadge.style.display = 'none';
+            filenameSpan.textContent = '';
+            imageIcon.style.color = '';
+            imageIcon.style.opacity = '0.7';
+        });
+    }
+
+    if (postForm && contentArea && imageInput) {
+        postForm.addEventListener('submit', (e) => {
+            const hasText = contentArea.value.trim().length > 0;
+            const hasImage = imageInput.files.length > 0;
+            if (!hasText && !hasImage) {
+                e.preventDefault();
+                alert('Please enter some text or select an image to post.');
+            }
+        });
+    }
+</script>
+{% endblock %}
